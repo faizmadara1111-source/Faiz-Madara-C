@@ -1,0 +1,6 @@
+{
+  "name": "FAIZ TV DZ",
+  "description": "FAIZ TV DZ professional IPTV player supporting Live TV, Movies, Series, EPG program guide, M3U playlists, and Media3 ExoPlayer playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
