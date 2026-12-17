@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FAIZ TV DZ</string>
+
+    <!-- Bottom / Navigation Rail Labels -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_live">مباشر</string>
+    <string name="nav_movies">أفلام</string>
+    <string name="nav_series">مسلسلات</string>
+    <string name="nav_more">المزيد</string>
+
+    <!-- TopBar / Screen Titles -->
+    <string name="nav_channels">القنوات</string>
+    <string name="nav_epg">دليل البرامج</string>
+    <string name="nav_favorites">المفضلة</string>
+    <string name="nav_playlists">القوائم</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <string name="epg_title">دليل البرامج (EPG)</string>
+    <string name="favorites_title">القنوات المفضلة</string>
+    <string name="playlists_title">إدارة القوائم</string>
+    <string name="settings_title">الإعدادات</string>
+
+    <!-- Buttons & Content Descriptions -->
+    <string name="btn_add_playlist">إضافة قائمة</string>
+    <string name="player_back_cd">رجوع من المشغل</string>
+    <string name="drawer_menu_cd">فتح القائمة الجانبية</string>
+
+    <!-- Snackbar / Status Messages -->
+    <string name="playlist_added_success">تمت إضافة %1$d قناة من %2$s</string>
+    <string name="epg_import_success">تم استيراد %1$d برنامج بنجاح</string>
+    <string name="playlist_error_invalid_url">الرابط غير صالح</string>
+    <string name="playlist_error_empty_channels">لم يتم العثور على قنوات في القائمة</string>
+    <string name="xtream_auth_failed">فشل التحقق من بيانات Xtream</string>
+    <string name="playlist_error_network">خطأ في الاتصال: %1$s</string>
+    <string name="settings_history_cleared">تم مسح سجل المشاهدة</string>
+    <string name="settings_export_success">تم تصدير القائمة بنجاح</string>
+</resources>
