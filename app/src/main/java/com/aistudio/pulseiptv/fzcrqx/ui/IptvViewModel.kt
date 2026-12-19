@@ -180,4 +180,20 @@ class IptvViewModel(
         }
     }
 
-    fun addDirectStream(name
+    fun addDirectStream(
+    name: String,
+    url: String,
+    group: String = "Direct",
+    type: StreamType = StreamType.LIVE
+) {
+    viewModelScope.launch {
+        repository.addDirectStream(name, url, group, type)
+            .onSuccess { channel ->
+                _events.tryEmit("تمت الإضافة: ${channel.name}")
+            }
+            .onFailure {
+                _events.tryEmit("الرابط غير صالح")
+            }
+    }
+}
+
