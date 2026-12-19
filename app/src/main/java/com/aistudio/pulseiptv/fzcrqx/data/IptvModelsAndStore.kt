@@ -80,4 +80,139 @@ class IptvDao {
     fun toggleFavorite(channelId: String) {
         channelsFlow.update { list ->
             list.map { ch ->
-                if (ch.id == channelId) ch.copy(isFavorite = !ch.
+                if (ch.id == channelId) ch.copy(isFavorite = !ch.isFavorite) else ch
+            }
+        }
+    }
+
+    fun clearHistory() {
+        // Placeholder hook for watch history clearing
+    }
+}
+
+class IptvDatabase private constructor() {
+    private val dao = IptvDao()
+    fun iptvDao(): IptvDao = dao
+
+    companion object {
+        @Volatile
+        private var instance: IptvDatabase? = null
+
+        fun getInstance(context: Context): IptvDatabase {
+            return instance ?: synchronized(this) {
+                instance ?: IptvDatabase().also { instance = it }
+            }
+        }
+    }
+}
+
+class UserPreferencesRepository(context: Context) {
+    private val prefsFlow = MutableStateFlow(UserPreferences())
+    val preferences: Flow<UserPreferences> = prefsFlow.asStateFlow()
+
+    fun update(transform: (UserPreferences) -> UserPreferences) {
+        prefsFlow.update(transform)
+    }
+}
+
+class IptvRepository(private val dao: IptvDao) {
+    val channels: Flow<List<ChannelItem>> = dao.observeChannels()
+    val playlists: Flow<List<PlaylistSource>> = dao.observePlaylists()
+
+    fun loadDemoStreams(): Pair<PlaylistSource, List<ChannelItem>> {
+        val sampleChannels = listOf(
+            ChannelItem(
+                id = "dz_1",
+                name = "الجزائرية الدولية AL24",
+                streamUrl = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+                groupTitle = "أخبار",
+                type = StreamType.LIVE,
+                epgProgram = "نشرة الأخبار المباشرة"
+            ),
+            ChannelItem(
+                id = "sport_1",
+                name = "Sports Live HD",
+                streamUrl = "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8",
+                groupTitle = "رياضة",
+                type = StreamType.LIVE,
+                epgProgram = "تغطية رياضية مباشرة"
+            ),
+            ChannelItem(
+                id = "mov_1",
+                name = "Big Buck Bunny (VOD)",
+                streamUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                groupTitle = "أفلام",
+                type = StreamType.MOVIE
+            ),
+            ChannelItem(
+                id = "ser_1",
+                name = "Sintel Episode 01",
+                streamUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+                groupTitle = "مسلسلات",
+                type = StreamType.SERIES
+            )
+        )
+        val playlist = PlaylistSource(
+            id = "demo_playlist",
+            name = "قائمة تجريبية FAIZ TV DZ",
+            sourceType = "DEMO",
+            channelCount = sampleChannels.size,
+            isActive = true
+        )
+        dao.setPlaylistData(playlist, sampleChannels)
+        return playlist to sampleChannels
+    }
+
+    fun addUrlPlaylist(name: String, url: String): Result<Pair<PlaylistSource, List<ChannelItem>>> {
+        val trimmed = url.trim()
+        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            return Result.failure(IllegalArgumentException("INVALID_URL"))
+        }
+        val playlistName = name.trim().ifEmpty { "قائمة M3U" }
+        val channel = ChannelItem(
+            id = "url_${System.currentTimeMillis()}",
+            name = playlistName,
+            streamUrl = trimmed,
+            groupTitle = "قوائم مضافة",
+            type = StreamType.LIVE
+        )
+        val playlist = PlaylistSource(
+            id = "pl_${System.currentTimeMillis()}",
+            name = playlistName,
+            sourceType = "M3U_URL",
+            urlOrHost = trimmed,
+            channelCount = 1,
+            isActive = true
+        )
+        dao.setPlaylistData(playlist, listOf(channel))
+        return Result.success(playlist to listOf(channel))
+    }
+
+    fun addDirectStream(name: String, url: String, group: String, type: StreamType): Result<ChannelItem> {
+        val trimmed = url.trim()
+        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            return Result.failure(IllegalArgumentException("INVALID_URL"))
+        }
+        val item = ChannelItem(
+            id = "dir_${System.currentTimeMillis()}",
+            name = name.trim().ifEmpty { "بث مباشر" },
+            streamUrl = trimmed,
+            groupTitle = group.trim().ifEmpty { "مباشر" },
+            type = type
+        )
+        val currentPlaylist = PlaylistSource(
+            id = "direct_pl",
+            name = "روابط مباشرة",
+            sourceType = "DIRECT",
+            channelCount = 1,
+            isActive = true
+        )
+        dao.setPlaylistData(currentPlaylist, listOf(item))
+        return Result.success(item)
+    }
+
+    fun toggleFavorite(channelId: String) = dao.toggleFavorite(channelId)
+    fun activatePlaylist(playlistId: String) = dao.activatePlaylist(playlistId)
+    fun deletePlaylist(playlistId: String) = dao.deletePlaylist(playlistId)
+    fun clearHistory() = dao.clearHistory()
+}
