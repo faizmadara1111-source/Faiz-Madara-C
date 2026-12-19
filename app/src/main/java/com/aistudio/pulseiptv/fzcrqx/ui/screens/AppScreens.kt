@@ -1,9 +1,6 @@
 package com.aistudio.pulseiptv.fzcrqx.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,638 +10,490 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aistudio.pulseiptv.fzcrqx.data.ChannelItem
+import com.aistudio.pulseiptv.fzcrqx.data.PlaylistSource
+import com.aistudio.pulseiptv.fzcrqx.data.StreamType
 import com.aistudio.pulseiptv.fzcrqx.data.ThemeMode
-import com.aistudio.pulseiptv.fzcrqx.data.UserPreferences
-import com.aistudio.pulseiptv.fzcrqx.ui.IptvUiState
-import kotlinx.coroutines.delay
+import com.aistudio.pulseiptv.fzcrqx.ui.IptvViewModel
 
-@Composable
-fun SplashScreen(onFinished: () -> Unit) {
-    LaunchedEffect(Unit) {
-        delay(900)
-        onFinished()
-    }
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "FAIZ TV DZ",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "LIVE • DZ",
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
-    }
-}
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    uiState: IptvUiState,
-    onOpenDrawer: () -> Unit,
-    onOpenSearchChannels: () -> Unit,
+    viewModel: IptvViewModel,
+    onOpenChannel: (String) -> Unit,
     onOpenPlaylists: () -> Unit,
-    onSeeMoreLive: () -> Unit,
-    onSeeMoreMovies: () -> Unit,
-    onSeeMoreSeries: () -> Unit,
-    onPlayChannel: (ChannelItem) -> Unit,
-    onAddUrlClick: () -> Unit,
-    onXtreamLoginClick: () -> Unit,
-    onImportFileClick: () -> Unit,
-    onLoadDemoClick: () -> Unit
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onOpenDrawer) {
-                    Icon(Icons.Filled.Menu, contentDescription = "القائمة")
-                }
-                Text(
-                    text = "FAIZ TV DZ",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                IconButton(onClick = onOpenSearchChannels) {
-                    Icon(Icons.Filled.Search, contentDescription = "بحث")
-                }
-            }
-        }
+    val uiState by viewModel.uiState.collectAsState()
+    val channels = uiState.channels
+    val playlists = uiState.playlists
 
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "إدارة القوائم والبث (${uiState.channels.size} قناة)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = onAddUrlClick,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                        ) {
-                            Text("رابط M3U")
-                        }
-                        OutlinedButton(
-                            onClick = onXtreamLoginClick,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Xtream")
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(onClick = onImportFileClick, modifier = Modifier.weight(1f)) {
-                            Text("ملف M3U")
-                        }
-                        OutlinedButton(onClick = onLoadDemoClick, modifier = Modifier.weight(1f)) {
-                            Text("قائمة تجريبية")
-                        }
-                    }
-                    OutlinedButton(onClick = onOpenPlaylists, modifier = Modifier.fillMaxWidth()) {
-                        Text("إدارة القوائم المحفوظة")
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text("FAIZ TV DZ", fontWeight = FontWeight.Bold) },
+                actions = {
+                    TextButton(onClick = onOpenPlaylists) {
+                        Text("القوائم")
                     }
                 }
-            }
-        }
-
-        item {
-            SectionHeader(title = "القنوات المباشرة", onSeeMore = onSeeMoreLive)
-        }
-        items(uiState.filteredChannels.take(5), key = { it.id }) { channel ->
-            ChannelCard(
-                channel = channel,
-                onPlay = { onPlayChannel(channel) },
-                onToggleFav = {}
             )
         }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("مرحباً بك في FAIZ TV DZ", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(6.dp))
+                        Text("القوائم المضافة: ${playlists.size} | القنوات المتاحة: ${channels.size}")
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { viewModel.loadPublicTestStreams() }) {
+                                Text("تحميل قائمة تجريبية")
+                            }
+                            OutlinedButton(onClick = onOpenPlaylists) {
+                                Text("إضافة M3U / Xtream")
+                            }
+                        }
+                    }
+                }
+            }
 
-        item {
-            SectionHeader(title = "أفلام ومسلسلات", onSeeMore = onSeeMoreMovies)
-            Spacer(modifier = Modifier.height(4.dp))
-            OutlinedButton(onClick = onSeeMoreSeries, modifier = Modifier.fillMaxWidth()) {
-                Text("عرض قسم المسلسلات (${uiState.seriesItems.size})")
+            items(channels.take(10), key = { it.id }) { channel ->
+                ChannelRowCard(
+                    channel = channel,
+                    onPlay = { onOpenChannel(channel.id) },
+                    onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChannelsScreen(
-    uiState: IptvUiState,
-    onSearchChange: (String) -> Unit,
-    onSelectCategory: (String) -> Unit,
-    onToggleViewMode: () -> Unit,
-    onPlayChannel: (ChannelItem) -> Unit,
-    onToggleFavorite: (String) -> Unit,
-    onAddUrlClick: () -> Unit,
-    onImportFileClick: () -> Unit,
-    onLoadDemoClick: () -> Unit
+    viewModel: IptvViewModel,
+    onOpenChannel: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val categories = remember(uiState.channels) {
-        listOf("الكل") + uiState.channels.map { it.groupTitle }.distinct()
-    }
+    val uiState by viewModel.uiState.collectAsState()
+    val categories = listOf("الكل", "أخبار", "رياضة", "أفلام", "مسلسلات", "المفضلة")
+    val filteredChannels = uiState.channels.filter { it.type == StreamType.LIVE || uiState.selectedCategory != "الكل" }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { TopAppBar(title = { Text("القنوات المباشرة") }) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
             OutlinedTextField(
                 value = uiState.searchQuery,
-                onValueChange = onSearchChange,
-                label = { Text("ابحث عن قناة...") },
+                onValueChange = { viewModel.updateSearchQuery(it) },
+                label = { Text("بحث عن قناة") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             )
-        }
 
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(categories) { cat ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                categories.take(4).forEach { cat ->
                     FilterChip(
                         selected = uiState.selectedCategory == cat,
-                        onClick = { onSelectCategory(cat) },
+                        onClick = { viewModel.selectCategory(cat) },
                         label = { Text(cat) }
                     )
                 }
             }
-        }
 
-        if (uiState.filteredChannels.isEmpty()) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("لا توجد قنوات حالياً")
-                    Button(onClick = onLoadDemoClick) { Text("تحميل قنوات تجريبية") }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onAddUrlClick) { Text("إضافة رابط") }
-                        OutlinedButton(onClick = onImportFileClick) { Text("استيراد ملف") }
-                    }
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(filteredChannels, key = { it.id }) { channel ->
+                    ChannelRowCard(
+                        channel = channel,
+                        onPlay = { onOpenChannel(channel.id) },
+                        onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
+                    )
                 }
-            }
-        } else {
-            items(uiState.filteredChannels, key = { it.id }) { channel ->
-                ChannelCard(
-                    channel = channel,
-                    onPlay = { onPlayChannel(channel) },
-                    onToggleFav = { onToggleFavorite(channel.id) }
-                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VodCatalogScreen(
-    items: List<ChannelItem>,
-    isSeries: Boolean,
-    onPlayItem: (ChannelItem) -> Unit,
-    onToggleFavorite: (String) -> Unit,
-    onAddDirectClick: () -> Unit,
-    onLoadDemoClick: () -> Unit
+fun MoviesScreen(
+    viewModel: IptvViewModel,
+    onOpenChannel: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onAddDirectClick, modifier = Modifier.weight(1f)) {
-                    Text(if (isSeries) "إضافة حلقة/مسلسل" else "إضافة فيلم")
-                }
-                OutlinedButton(onClick = onLoadDemoClick, modifier = Modifier.weight(1f)) {
-                    Text("قائمة تجريبية")
-                }
-            }
-        }
+    val uiState by viewModel.uiState.collectAsState()
+    val movieItems = uiState.channels.filter { it.type == StreamType.MOVIE }
 
-        if (items.isEmpty()) {
-            item {
-                Text(
-                    text = if (isSeries) "لا توجد مسلسلات مضافة بعد" else "لا توجد أفلام مضافة بعد",
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        } else {
-            items(items, key = { it.id }) { item ->
-                ChannelCard(
-                    channel = item,
-                    onPlay = { onPlayItem(item) },
-                    onToggleFav = { onToggleFavorite(item.id) }
-                )
-            }
-        }
-    }
+    MediaListScaffold(
+        title = "الأفلام (VOD)",
+        itemsList = movieItems,
+        onOpenChannel = onOpenChannel,
+        onToggleFavorite = { viewModel.toggleFavorite(it) },
+        modifier = modifier
+    )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SeriesScreen(
+    viewModel: IptvViewModel,
+    onOpenChannel: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val seriesItems = uiState.channels.filter { it.type == StreamType.SERIES }
+
+    MediaListScaffold(
+        title = "المسلسلات",
+        itemsList = seriesItems,
+        onOpenChannel = onOpenChannel,
+        onToggleFavorite = { viewModel.toggleFavorite(it) },
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EpgScreen(
-    uiState: IptvUiState,
-    onImportEpgClick: () -> Unit,
-    onPlayChannel: (ChannelItem) -> Unit,
-    onToggleFavorite: (String) -> Unit
+    viewModel: IptvViewModel,
+    onOpenChannel: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Button(onClick = onImportEpgClick, modifier = Modifier.fillMaxWidth()) {
-                Text("استيراد ملف / رابط EPG")
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { TopAppBar(title = { Text("دليل البرامج (EPG)") }) }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(uiState.channels, key = { it.id }) { channel ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(channel.name, fontWeight = FontWeight.Bold)
+                            Text(channel.epgProgram ?: "البرنامج غير متوفر حالياً")
+                        }
+                        IconButton(onClick = { onOpenChannel(channel.id) }) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = "تشغيل")
+                        }
+                    }
+                }
             }
-        }
-        items(uiState.channels, key = { it.id }) { ch ->
-            ChannelCard(
-                channel = ch,
-                onPlay = { onPlayChannel(ch) },
-                onToggleFav = { onToggleFavorite(ch.id) }
-            )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
-    uiState: IptvUiState,
-    onPlayChannel: (ChannelItem) -> Unit,
-    onToggleFavorite: (String) -> Unit
+    viewModel: IptvViewModel,
+    onOpenChannel: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val favs = uiState.favoriteChannels
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        if (favs.isEmpty()) {
-            item {
-                Text("قائمة المفضلة فارغة حالياً", modifier = Modifier.padding(16.dp))
-            }
-        } else {
-            items(favs, key = { it.id }) { ch ->
-                ChannelCard(
-                    channel = ch,
-                    onPlay = { onPlayChannel(ch) },
-                    onToggleFav = { onToggleFavorite(ch.id) }
-                )
-            }
-        }
-    }
+    val uiState by viewModel.uiState.collectAsState()
+    val favoriteChannels = uiState.channels.filter { it.isFavorite }
+
+    MediaListScaffold(
+        title = "المفضلة",
+        itemsList = favoriteChannels,
+        onOpenChannel = onOpenChannel,
+        onToggleFavorite = { viewModel.toggleFavorite(it) },
+        modifier = modifier
+    )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistsScreen(
-    uiState: IptvUiState,
-    onAddUrlClick: () -> Unit,
-    onXtreamLoginClick: () -> Unit,
-    onImportFileClick: () -> Unit,
-    onAddDirectStreamClick: () -> Unit,
-    onLoadDemoClick: () -> Unit,
-    onActivatePlaylist: (String) -> Unit,
-    onRefreshPlaylist: (String) -> Unit,
-    onDeletePlaylist: (String) -> Unit
+    viewModel: IptvViewModel,
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onAddUrlClick, modifier = Modifier.weight(1f)) { Text("رابط M3U") }
-                Button(onClick = onXtreamLoginClick, modifier = Modifier.weight(1f)) { Text("Xtream") }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onImportFileClick, modifier = Modifier.weight(1f)) { Text("ملف") }
-                OutlinedButton(onClick = onAddDirectStreamClick, modifier = Modifier.weight(1f)) { Text("بث مباشر") }
-                OutlinedButton(onClick = onLoadDemoClick, modifier = Modifier.weight(1f)) { Text("تجريبي") }
+    val uiState by viewModel.uiState.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
+    var nameInput by remember { mutableStateOf("") }
+    var urlInput by remember { mutableStateOf("") }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { TopAppBar(title = { Text("إدارة القوائم IPTV") }) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showAddDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = "إضافة قائمة")
             }
         }
-
-        items(uiState.playlists, key = { it.id }) { pl ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(pl.name, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = "${pl.sourceType} • ${pl.channelCount} قناة ${if (pl.isActive) "• نشطة" else ""}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Row {
-                        IconButton(onClick = { onRefreshPlaylist(pl.id) }) {
-                            Icon(Icons.Filled.Refresh, contentDescription = "تحديث")
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(uiState.playlists, key = { it.id }) { playlist: PlaylistSource ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(playlist.name, fontWeight = FontWeight.Bold)
+                            Text("${playlist.sourceType} • ${playlist.channelCount} قناة")
                         }
-                        if (!pl.isActive) {
-                            OutlinedButton(onClick = { onActivatePlaylist(pl.id) }) {
-                                Text("تفعيل")
-                            }
+                        TextButton(onClick = { viewModel.activatePlaylist(playlist.id) }) {
+                            Text(if (playlist.isActive) "نشطة" else "تفعيل")
                         }
-                        OutlinedButton(onClick = { onDeletePlaylist(pl.id) }) {
-                            Text("حذف")
+                        IconButton(onClick = { viewModel.deletePlaylist(playlist.id) }) {
+                            Icon(Icons.Default.Delete, contentDescription = "حذف")
                         }
                     }
                 }
             }
         }
     }
+
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("إضافة رابط M3U / بث مباشر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text("اسم القائمة") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = urlInput,
+                        onValueChange = { urlInput = it },
+                        label = { Text("رابط http/https") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    viewModel.addPlaylistFromUrl(nameInput, urlInput)
+                    nameInput = ""
+                    urlInput = ""
+                    showAddDialog = false
+                }) {
+                    Text("إضافة")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) {
+                    Text("إلغاء")
+                }
+            }
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    preferences: UserPreferences,
-    hasActivePlaylist: Boolean,
-    onKeepScreenOnChange: (Boolean) -> Unit,
-    onAspectRatioChange: (String) -> Unit,
-    onThemeModeChange: (ThemeMode) -> Unit,
-    onSubtitlesChange: (Boolean) -> Unit,
-    onAutoReconnectChange: (Boolean) -> Unit,
-    onOpenPlaylists: () -> Unit,
-    onExportPlaylist: () -> Unit,
-    onImportPlaylistFile: () -> Unit,
-    onClearHistory: () -> Unit
+    viewModel: IptvViewModel,
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            SettingSwitchRow("إبقاء الشاشة مضاءة", preferences.keepScreenOn, onKeepScreenOnChange)
-            SettingSwitchRow("تفعيل الترجمة", preferences.subtitlesEnabled, onSubtitlesChange)
-            SettingSwitchRow("إعادة الاتصال التلقائي", preferences.autoReconnect, onAutoReconnectChange)
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = {
-                        val next = if (preferences.defaultAspectRatio == "FIT") "FILL" else "FIT"
-                        onAspectRatioChange(next)
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("الأبعاد: ${preferences.defaultAspectRatio}")
-                }
-                OutlinedButton(
-                    onClick = {
-                        val nextTheme = if (preferences.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
-                        onThemeModeChange(nextTheme)
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("المظهر: ${preferences.themeMode.name}")
+    val uiState by viewModel.uiState.collectAsState()
+    val prefs = uiState.preferences
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { TopAppBar(title = { Text("الإعدادات") }) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("إبقاء الشاشة مضاءة: ${if (prefs.keepScreenOn) "مفعل" else "متوقف"}")
+            Button(onClick = { viewModel.setKeepScreenOn(!prefs.keepScreenOn) }) {
+                Text("تبديل إبقاء الشاشة")
+            }
+
+            Text("الوضع الليلي: ${prefs.themeMode.name}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = prefs.themeMode == mode,
+                        onClick = { viewModel.setThemeMode(mode) },
+                        label = { Text(mode.name) }
+                    )
                 }
             }
-        }
-        item {
-            OutlinedButton(onClick = onOpenPlaylists, modifier = Modifier.fillMaxWidth()) {
-                Text("إدارة القوائم")
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(
-                    onClick = onExportPlaylist,
-                    enabled = hasActivePlaylist,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("تصدير M3U")
-                }
-                OutlinedButton(onClick = onImportPlaylistFile, modifier = Modifier.weight(1f)) {
-                    Text("استيراد ملف")
-                }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedButton(onClick = onClearHistory, modifier = Modifier.fillMaxWidth()) {
-                Text("مسح سجل المشاهدة")
+
+            OutlinedButton(onClick = { viewModel.clearHistory() }) {
+                Text("مسح السجل")
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
-    channel: ChannelItem?,
-    allChannels: List<ChannelItem>,
-    initialAspectRatio: String,
-    keepScreenOn: Boolean,
-    subtitlesEnabled: Boolean,
-    onSelectChannel: (ChannelItem) -> Unit,
-    onToggleFavorite: (String) -> Unit,
-    onBack: () -> Unit
+    channelId: String,
+    viewModel: IptvViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    var streamInput by remember(channel?.streamUrl) { mutableStateOf(channel?.streamUrl ?: "") }
+    val currentChannel by viewModel.currentPlayerChannel.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
-            }
-            Text(
-                text = channel?.name ?: "مشغل البث",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text(currentChannel?.name ?: "المشغل ($channelId)") },
+                navigationIcon = {
+                    TextButton(onClick = onBack) { Text("رجوع") }
+                }
             )
-            if (channel != null) {
-                IconButton(onClick = { onToggleFavorite(channel.id) }) {
-                    Icon(
-                        imageVector = if (channel.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = "مفضلة"
-                    )
-                }
-            } else {
-                Spacer(modifier = Modifier.height(48.dp))
-            }
         }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth()
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("رابط البث النشط", fontWeight = FontWeight.Bold)
-                OutlinedTextField(
-                    value = streamInput,
-                    onValueChange = { streamInput = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                Button(
-                    onClick = {
-                        if (streamInput.isNotBlank()) {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(streamInput.trim()))
-                            context.startActivity(intent)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Text("تشغيل البث")
-                }
-                Text(
-                    text = "الأبعاد: $initialAspectRatio • الشاشة مضاءة: ${if (keepScreenOn) "نعم" else "لا"} • الترجمة: ${if (subtitlesEnabled) "مفعلة" else "معطلة"}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+            Text("الرابط: ${currentChannel?.streamUrl ?: "غير محدد"}")
+            Text("التصنيف: ${currentChannel?.groupTitle ?: "عام"}")
         }
+    }
+}
 
-        if (allChannels.isNotEmpty()) {
-            Text("قنوات أخرى", fontWeight = FontWeight.Bold)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(allChannels, key = { it.id }) { ch ->
-                    ChannelCard(
-                        channel = ch,
-                        onPlay = { onSelectChannel(ch) },
-                        onToggleFav = { onToggleFavorite(ch.id) }
-                    )
-                }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MediaListScaffold(
+    title: String,
+    itemsList: List<ChannelItem>,
+    onOpenChannel: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { TopAppBar(title = { Text(title) }) }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(itemsList, key = { it.id }) { item ->
+                ChannelRowCard(
+                    channel = item,
+                    onPlay = { onOpenChannel(item.id) },
+                    onToggleFavorite = { onToggleFavorite(item.id) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SectionHeader(title: String, onSeeMore: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = onSeeMore) {
-            Text("عرض الكل")
-        }
-    }
-}
-
-@Composable
-private fun ChannelCard(
+private fun ChannelRowCard(
     channel: ChannelItem,
     onPlay: () -> Unit,
-    onToggleFav: () -> Unit
+    onToggleFavorite: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        onClick = onPlay,
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(channel.name, fontWeight = FontWeight.Bold)
-                Text(
-                    text = channel.epgProgram ?: channel.groupTitle,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Text(channel.groupTitle, style = MaterialTheme.typography.bodySmall)
             }
-            IconButton(onClick = onToggleFav) {
+            IconButton(onClick = onToggleFavorite) {
                 Icon(
-                    imageVector = if (channel.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    imageVector = if (channel.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = "مفضلة"
                 )
             }
+            IconButton(onClick = onPlay) {
+                Icon(Icons.Default.PlayArrow, contentDescription = "تشغيل")
+            }
         }
-    }
-}
-
-@Composable
-private fun SettingSwitchRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
