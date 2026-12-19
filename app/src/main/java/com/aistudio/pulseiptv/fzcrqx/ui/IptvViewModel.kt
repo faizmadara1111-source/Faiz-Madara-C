@@ -1,11 +1,10 @@
 package com.aistudio.pulseiptv.fzcrqx.ui
 
-import android.content.ContentResolver
-import android.net.Uri
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudio.pulseiptv.fzcrqx.data.ChannelItem
+import com.aistudio.pulseiptv.fzcrqx.data.IptvDatabase
 import com.aistudio.pulseiptv.fzcrqx.data.IptvRepository
 import com.aistudio.pulseiptv.fzcrqx.data.PlaylistSource
 import com.aistudio.pulseiptv.fzcrqx.data.StreamType
@@ -22,65 +21,54 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+sealed interface UiEvent {
+    data class ImportSuccess(val count: Int, val playlistName: String) : UiEvent
+    data class ImportError(val message: String) : UiEvent
+    data class Message(val text: String) : UiEvent
+}
+
 data class IptvUiState(
     val channels: List<ChannelItem> = emptyList(),
     val playlists: List<PlaylistSource> = emptyList(),
     val preferences: UserPreferences = UserPreferences(),
     val searchQuery: String = "",
     val selectedCategory: String = "الكل",
-    val isGridView: Boolean = true,
+    val isGridView: Boolean = false,
     val selectedChannelId: String? = null
-) {
-    val activePlaylist: PlaylistSource?
-        get() = playlists.firstOrNull { it.isActive }
+)
 
-    val allActiveChannels: List<ChannelItem>
-        get() = channels
+class IptvViewModel(application: Application) : AndroidViewModel(application) {
 
-    val movieItems: List<ChannelItem>
-        get() = channels.filter { it.type == StreamType.MOVIE }
-
-    val seriesItems: List<ChannelItem>
-        get() = channels.filter { it.type == StreamType.SERIES }
-
-    val filteredChannels: List<ChannelItem>
-        get() = channels.filter { ch ->
-            val matchesCat = selectedCategory == "الكل" || ch.groupTitle == selectedCategory
-            val matchesQuery = searchQuery.isBlank() ||
-                ch.name.contains(searchQuery, ignoreCase = true) ||
-                ch.groupTitle.contains(searchQuery, ignoreCase = true)
-            matchesCat && matchesQuery
-        }
-
-    val favoriteChannels: List<ChannelItem>
-        get() = channels.filter { it.isFavorite }
-}
-
-sealed interface UiEvent {
-    data class ImportSuccess(val channelCount: Int, val playlistName: String) : UiEvent
-    data class EpgImportSuccess(val programCount: Int) : UiEvent
-    data class ImportError(val errorCodeOrMessage: String) : UiEvent
-    data object HistoryCleared : UiEvent
-    data object ExportSuccess : UiEvent
-}
-
-class IptvViewModel(
-    private val repository: IptvRepository,
-    private val preferencesRepository: UserPreferencesRepository
-) : ViewModel() {
+    private val database = IptvDatabase.getInstance(application)
+    private val repository = IptvRepository(database.iptvDao())
+    private val prefsRepository = UserPreferencesRepository(application)
 
     private val searchQueryFlow = MutableStateFlow("")
     private val selectedCategoryFlow = MutableStateFlow("الكل")
-    private val isGridViewFlow = MutableStateFlow(true)
+    private val isGridViewFlow = MutableStateFlow(false)
     private val selectedChannelIdFlow = MutableStateFlow<String?>(null)
 
-    private val _events = MutableSharedFlow<UiEvent>()
+    private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    val playlists: StateFlow<List<PlaylistSource>> = repository.playlists
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val preferences: StateFlow<UserPreferences> = prefsRepository.preferences
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = UserPreferences()
+        )
 
     val uiState: StateFlow<IptvUiState> = combine(
         repository.channels,
         repository.playlists,
-        preferencesRepository.preferences,
+        prefsRepository.preferences,
         searchQueryFlow,
         selectedCategoryFlow,
         isGridViewFlow,
@@ -89,16 +77,26 @@ class IptvViewModel(
         @Suppress("UNCHECKED_CAST")
         val channels = values[0] as List<ChannelItem>
         @Suppress("UNCHECKED_CAST")
-        val playlists = values[1] as List<PlaylistSource>
+        val playlistsList = values[1] as List<PlaylistSource>
         val prefs = values[2] as UserPreferences
         val query = values[3] as String
         val category = values[4] as String
         val isGrid = values[5] as Boolean
         val selectedId = values[6] as String?
 
+        val filtered = channels.filter { ch ->
+            val matchesCategory = category == "الكل" ||
+                ch.groupTitle.equals(category, ignoreCase = true) ||
+                (category == "المفضلة" && ch.isFavorite)
+            val matchesQuery = query.isBlank() ||
+                ch.name.contains(query, ignoreCase = true) ||
+                ch.groupTitle.contains(query, ignoreCase = true)
+            matchesCategory && matchesQuery
+        }
+
         IptvUiState(
-            channels = channels,
-            playlists = playlists,
+            channels = filtered,
+            playlists = playlistsList,
             preferences = prefs,
             searchQuery = query,
             selectedCategory = category,
@@ -173,27 +171,59 @@ class IptvViewModel(
                 _events.emit(UiEvent.ImportError("XTREAM_AUTH_FAILED"))
                 return@launch
             }
-            val cleanHost = host.removeSuffix("/")
-            val portPart = if (port.isNotBlank()) ":$port" else ""
-            val m3uUrl = "$cleanHost$portPart/get.php?username=${username.trim()}&password=${password.trim()}&type=m3u_plus&output=ts"
-            addPlaylistFromUrl(name.ifEmpty { "Xtream $username" }, m3uUrl)
+            val cleanHost = host.trim().removeSuffix("/")
+            val portPart = if (port.isNotBlank()) ":${port.trim()}" else ""
+            val m3uUrl = "$cleanHost$portPart/get.php?username=${username.trim()}&password=${password.trim()}&type=m3u_plus"
+            addPlaylistFromUrl(name.ifEmpty { "Xtream:$username" }, m3uUrl)
         }
     }
 
     fun addDirectStream(
-    name: String,
-    url: String,
-    group: String = "Direct",
-    type: StreamType = StreamType.LIVE
-) {
-    viewModelScope.launch {
-        repository.addDirectStream(name, url, group, type)
-            .onSuccess { channel ->
-                _events.tryEmit("تمت الإضافة: ${channel.name}")
-            }
-            .onFailure {
-                _events.tryEmit("الرابط غير صالح")
-            }
+        name: String,
+        url: String,
+        group: String = "Direct",
+        type: StreamType = StreamType.LIVE
+    ) {
+        viewModelScope.launch {
+            repository.addDirectStream(name, url, group, type)
+                .onSuccess { channel ->
+                    _events.tryEmit(UiEvent.Message("Added: ${channel.name}"))
+                }
+                .onFailure {
+                    _events.tryEmit(UiEvent.ImportError("INVALID_URL"))
+                }
+        }
+    }
+
+    fun activatePlaylist(playlistId: String) {
+        repository.activatePlaylist(playlistId)
+    }
+
+    fun deletePlaylist(playlistId: String) {
+        repository.deletePlaylist(playlistId)
+    }
+
+    fun clearHistory() {
+        repository.clearHistory()
+    }
+
+    fun setKeepScreenOn(enabled: Boolean) {
+        prefsRepository.update { it.copy(keepScreenOn = enabled) }
+    }
+
+    fun setAspectRatio(ratio: String) {
+        prefsRepository.update { it.copy(defaultAspectRatio = ratio) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        prefsRepository.update { it.copy(themeMode = mode) }
+    }
+
+    fun setSubtitlesEnabled(enabled: Boolean) {
+        prefsRepository.update { it.copy(subtitlesEnabled = enabled) }
+    }
+
+    fun setAutoReconnect(enabled: Boolean) {
+        prefsRepository.update { it.copy(autoReconnect = enabled) }
     }
 }
-
